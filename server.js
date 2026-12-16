@@ -54,14 +54,20 @@ function hmacSha256(key, msg) {
   return crypto.createHmac("sha256", key).update(msg, "utf8").digest();
 }
 
-function fetchLiveUsers() {
+function fetchR2Json(key, fallbackValue) {
+  const baseUrl = `https://pub-ce8688bc6c654bcfb99716f7c9373bcd.r2.dev/${key}`;
+  const url = `${baseUrl}?t=${Date.now()}`;
   return new Promise((resolve, reject) => {
-    const url = `${R2_USERS_URL}?t=${Date.now()}`;
     https
       .get(url, { headers: { "Cache-Control": "no-cache" } }, (upstream) => {
+        if (upstream.statusCode === 404 && fallbackValue !== undefined) {
+          upstream.resume();
+          resolve(fallbackValue);
+          return;
+        }
         if (upstream.statusCode && upstream.statusCode >= 400) {
           upstream.resume();
-          reject(new Error(`Upstream HTTP ${upstream.statusCode}`));
+          reject(new Error(`Upstream HTTP ${upstream.statusCode} for ${key}`));
           return;
         }
         const chunks = [];
@@ -69,8 +75,7 @@ function fetchLiveUsers() {
         upstream.on("end", () => {
           try {
             const raw = Buffer.concat(chunks).toString("utf8");
-            const parsed = JSON.parse(raw);
-            resolve(Array.isArray(parsed) ? parsed : []);
+            resolve(raw ? JSON.parse(raw) : fallbackValue);
           } catch (err) {
             reject(err);
           }
@@ -78,6 +83,177 @@ function fetchLiveUsers() {
       })
       .on("error", reject);
   });
+}
+
+async function fetchLiveUsers() {
+  const parsed = await fetchR2Json(R2_USERS_KEY, []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function buildUserAnalytics(targetUser, posts, reels, storiesMap, notifications) {
+  const h = String(targetUser.handle || "").trim().toLowerCase();
+  const eqHandle = (v) => String(v || "").trim().toLowerCase() === h;
+  const listHasHandle = (arr) =>
+    Array.isArray(arr) && arr.some((x) => eqHandle(x));
+
+  const authoredPosts = posts.filter((p) => eqHandle(p.handle));
+  const authoredReels = reels.filter((r) => eqHandle(r.handle));
+  const userStories = Array.isArray(storiesMap[h]) ? storiesMap[h] : [];
+
+  const textPostsCount = authoredPosts.filter((p) => !p.videoUrl && !(Array.isArray(p.imageUrls) && p.imageUrls.length)).length;
+  const imagePostsCount = authoredPosts.filter((p) => !p.videoUrl && Array.isArray(p.imageUrls) && p.imageUrls.length > 0).length;
+  const videoPostsCount = authoredPosts.filter((p) => Boolean(p.videoUrl)).length;
+
+  let likesReceived = 0;
+  let commentsReceived = 0;
+  let repostsReceived = 0;
+  for (const p of authoredPosts) {
+    likesReceived += Number(p.likes) || 0;
+    commentsReceived += Number(p.comments) || 0;
+    repostsReceived += Number(p.reposts) || 0;
+  }
+  for (const r of authoredReels) {
+    likesReceived += Number(r.likes) || 0;
+    commentsReceived += Number(r.comments) || 0;
+    repostsReceived += Number(r.reposts) || 0;
+  }
+
+  let likesGiven = 0;
+  let repostsGiven = 0;
+  let commentsGiven = 0;
+  const categoryCounts = {};
+
+  for (const p of posts) {
+    const liked = listHasHandle(p.likedBy);
+    const reposted = listHasHandle(p.repostedBy);
+    if (liked) likesGiven += 1;
+    if (reposted) repostsGiven += 1;
+    if (Array.isArray(p.commentsList)) {
+      for (const c of p.commentsList) {
+        if (eqHandle(c.handle)) commentsGiven += 1;
+      }
+    }
+    if (eqHandle(p.handle) || liked || reposted) {
+      const cat = String(p.category || "General").trim() || "General";
+      categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+    }
+  }
+  for (const r of reels) {
+    if (listHasHandle(r.likedBy)) likesGiven += 1;
+    if (listHasHandle(r.repostedBy)) repostsGiven += 1;
+    if (Array.isArray(r.commentsList)) {
+      for (const c of r.commentsList) {
+        if (eqHandle(c.handle)) commentsGiven += 1;
+      }
+    }
+  }
+
+  const actionsByUser = notifications.filter((n) => eqHandle(n.actorHandle));
+  const interactionsToUser = notifications.filter((n) => eqHandle(n.recipientHandle));
+
+  // 7-day timeline buckets (oldest -> today)
+  const dayBuckets = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("en-US", { weekday: "short" });
+    dayBuckets.push({ date: key, label, created: 0, engaged: 0, received: 0 });
+  }
+  const bucketMap = Object.fromEntries(dayBuckets.map((b) => [b.date, b]));
+  const toDayKey = (ts) => {
+    const n = Number(ts);
+    if (!n) return null;
+    return new Date(n).toISOString().slice(0, 10);
+  };
+
+  for (const p of authoredPosts) {
+    const k = toDayKey(p.createdAt);
+    if (k && bucketMap[k]) bucketMap[k].created += 1;
+  }
+  for (const r of authoredReels) {
+    const k = toDayKey(r.createdAt);
+    if (k && bucketMap[k]) bucketMap[k].created += 1;
+  }
+  for (const s of userStories) {
+    const k = toDayKey(s.createdAt);
+    if (k && bucketMap[k]) bucketMap[k].created += 1;
+  }
+  for (const n of actionsByUser) {
+    const k = toDayKey(n.createdAt);
+    if (k && bucketMap[k]) bucketMap[k].engaged += 1;
+  }
+  for (const n of interactionsToUser) {
+    const k = toDayKey(n.createdAt);
+    if (k && bucketMap[k]) bucketMap[k].received += 1;
+  }
+
+  const actionBreakdown = {
+    liked: actionsByUser.filter((n) => n.action === "liked").length,
+    commented: actionsByUser.filter((n) => n.action === "commented").length,
+    reposted: actionsByUser.filter((n) => n.action === "reposted").length,
+    followed: actionsByUser.filter((n) => n.action === "followed" || n.action === "follow_request").length,
+  };
+
+  const recentFeed = [
+    ...authoredPosts.map((p) => ({
+      type: p.videoUrl ? "Video Post" : "Post",
+      text: p.caption || "(Media post)",
+      createdAt: Number(p.createdAt) || 0,
+      meta: `${p.likes || 0} likes • ${p.comments || 0} comments`,
+    })),
+    ...actionsByUser.map((n) => ({
+      type: `Action: ${n.action}`,
+      text: `To ${n.recipientHandle}${n.preview ? ` — ${n.preview}` : ""}`,
+      createdAt: Number(n.createdAt) || 0,
+      meta: "Logged activity",
+    })),
+    ...interactionsToUser.map((n) => ({
+      type: `Received: ${n.action}`,
+      text: `From ${n.actorHandle}${n.preview ? ` — ${n.preview}` : ""}`,
+      createdAt: Number(n.createdAt) || 0,
+      meta: "Inbound interaction",
+    })),
+  ]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 25);
+
+  return {
+    user: targetUser,
+    summary: {
+      watchTimeSeconds: Number(targetUser.watchTimeSeconds) || 0,
+      postsCount: authoredPosts.length,
+      textPostsCount,
+      imagePostsCount,
+      videoPostsCount,
+      reelsCount: authoredReels.length,
+      storiesCount: userStories.length,
+      likesReceived,
+      commentsReceived,
+      repostsReceived,
+      likesGiven,
+      commentsGiven,
+      repostsGiven,
+      followersCount: Math.max(
+        Number.parseInt(targetUser.followers, 10) || 0,
+        Array.isArray(targetUser.followerHandles) ? targetUser.followerHandles.length : 0
+      ),
+      followingCount: Math.max(
+        Number(targetUser.following) || 0,
+        Array.isArray(targetUser.followingHandles) ? targetUser.followingHandles.length : 0
+      ),
+      pendingRequestsCount: Array.isArray(targetUser.pendingFollowRequests)
+        ? targetUser.pendingFollowRequests.length
+        : 0,
+    },
+    timeline7d: dayBuckets,
+    actionBreakdown,
+    categoryAffinity: Object.entries(categoryCounts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8),
+    recentFeed,
+  };
 }
 
 function putLiveUsers(users) {
@@ -247,6 +423,52 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({ error: "Method not allowed" }));
+    return;
+  }
+
+  if (cleanPath === "/api/users/activity") {
+    try {
+      const handle = String(reqUrl.searchParams.get("handle") || "").trim().toLowerCase();
+      if (!handle) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Missing handle parameter" }));
+        return;
+      }
+
+      const [users, posts, reels, storiesMap, notifications] = await Promise.all([
+        fetchLiveUsers(),
+        fetchR2Json("db/posts.json", []),
+        fetchR2Json("db/reels.json", []),
+        fetchR2Json("db/stories.json", {}),
+        fetchR2Json("db/notifications.json", []),
+      ]);
+
+      const targetUser = users.find(
+        (u) => String(u.handle || "").trim().toLowerCase() === handle
+      );
+      if (!targetUser) {
+        res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "User not found" }));
+        return;
+      }
+
+      const analytics = buildUserAnalytics(
+        targetUser,
+        Array.isArray(posts) ? posts : [],
+        Array.isArray(reels) ? reels : [],
+        storiesMap && typeof storiesMap === "object" ? storiesMap : {},
+        Array.isArray(notifications) ? notifications : []
+      );
+
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store, max-age=0",
+      });
+      res.end(req.method === "HEAD" ? undefined : JSON.stringify(analytics));
+    } catch (err) {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: err.message || "Failed to load user activity" }));
+    }
     return;
   }
 

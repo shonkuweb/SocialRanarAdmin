@@ -8,49 +8,118 @@
 </head>
 <body>
   <main class="page">
-    <div id="status" class="status" aria-live="polite">Loading live users...</div>
+    <section id="table-view">
+      <div id="status" class="status" aria-live="polite">Loading live users...</div>
 
-    <div
-      tabindex="0"
-      role="region"
-      aria-labelledby="users-table-caption"
-      class="table-wrapper"
-    >
-      <table id="users-table">
-        <caption id="users-table-caption" class="sr-only">
-          Live Social Ranar users
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">User Name</th>
-            <th scope="col">Watch Time</th>
-            <th scope="col">Total Followers</th>
-            <th scope="col">Total Following</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody id="users-tbody"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <dialog id="user-dialog" closedby="any" aria-labelledby="user-dialog-title">
-    <div class="dialog-header">
-      <h1 id="user-dialog-title">User Details</h1>
-      <button
-        type="button"
-        id="dialog-close-btn"
-        class="btn-close"
-        aria-label="Close user details"
+      <div
+        tabindex="0"
+        role="region"
+        aria-labelledby="users-table-caption"
+        class="table-wrapper"
       >
-        &times;
-      </button>
-    </div>
-    <dl id="user-dialog-details" class="details-grid"></dl>
-    <div class="dialog-footer">
-      <button type="button" id="dialog-done-btn" class="btn-view">Close</button>
-    </div>
-  </dialog>
+        <table id="users-table">
+          <caption id="users-table-caption" class="sr-only">
+            Live Social Ranar users
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">User Name</th>
+              <th scope="col">Watch Time</th>
+              <th scope="col">Total Followers</th>
+              <th scope="col">Total Following</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="user-view" hidden>
+      <div class="detail-topbar">
+        <button type="button" id="back-to-users-btn" class="btn-back">
+          &larr; Back to Users
+        </button>
+        <div class="detail-topbar-actions">
+          <button type="button" id="detail-manage-btn" class="btn-manage">
+            Suspend / Ban
+          </button>
+        </div>
+      </div>
+
+      <div id="detail-status" class="status" aria-live="polite">
+        Loading user activity...
+      </div>
+
+      <header id="detail-header" class="detail-header" hidden>
+        <div class="detail-identity">
+          <div id="detail-avatar" class="detail-avatar"></div>
+          <div>
+            <div class="user-name-row">
+              <h1 id="detail-name" class="detail-name"></h1>
+              <span id="detail-status-badge" class="status-badge" hidden></span>
+              <span id="detail-privacy-badge" class="privacy-badge"></span>
+            </div>
+            <p id="detail-handle" class="detail-handle"></p>
+            <p id="detail-bio" class="detail-bio"></p>
+          </div>
+        </div>
+      </header>
+
+      <div id="detail-kpis" class="kpi-grid" hidden></div>
+
+      <div id="detail-charts" class="charts-grid" hidden>
+        <article class="chart-card chart-wide">
+          <div class="chart-head">
+            <h2>7-Day Activity Timeline</h2>
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-pink"></i>Created</span>
+              <span class="legend-item"><i class="dot dot-blue"></i>Engaged</span>
+              <span class="legend-item"><i class="dot dot-green"></i>Received</span>
+            </div>
+          </div>
+          <div id="chart-timeline" class="chart-body"></div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h2>Audience &amp; Network Split</h2>
+          </div>
+          <div id="chart-network" class="chart-body"></div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h2>Content &amp; Engagement Breakdown</h2>
+          </div>
+          <div id="chart-engagement" class="chart-body"></div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h2>Logged Actions &amp; Categories</h2>
+          </div>
+          <div id="chart-categories" class="chart-body"></div>
+        </article>
+      </div>
+
+      <div id="detail-lower" class="lower-grid" hidden>
+        <article class="chart-card">
+          <div class="chart-head">
+            <h2>Profile Metadata</h2>
+          </div>
+          <dl id="detail-profile-meta" class="details-grid compact"></dl>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h2>Recent Logged Activity</h2>
+          </div>
+          <ul id="detail-activity-feed" class="activity-feed"></ul>
+        </article>
+      </div>
+    </section>
+  </main>
 
   <dialog id="moderation-dialog" closedby="any" aria-labelledby="mod-dialog-title">
     <div class="dialog-header">
