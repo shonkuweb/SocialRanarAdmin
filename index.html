@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="page">
+    <div id="status" class="status" aria-live="polite">Loading live users...</div>
+
+    <div
+      tabindex="0"
+      role="region"
+      aria-labelledby="users-table-caption"
+      class="table-wrapper"
+    >
+      <table id="users-table">
+        <caption id="users-table-caption" class="sr-only">
+          Live Social Ranar users
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">User Name</th>
+            <th scope="col">Watch Time</th>
+            <th scope="col">Total Followers</th>
+            <th scope="col">Total Following</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <dialog id="user-dialog" closedby="any" aria-labelledby="user-dialog-title">
+    <div class="dialog-header">
+      <h1 id="user-dialog-title">User Details</h1>
+      <button
+        type="button"
+        id="dialog-close-btn"
+        class="btn-close"
+        aria-label="Close user details"
+      >
+        &times;
+      </button>
+    </div>
+    <dl id="user-dialog-details" class="details-grid"></dl>
+    <div class="dialog-footer">
+      <button type="button" id="dialog-done-btn" class="btn-view">Close</button>
+    </div>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
