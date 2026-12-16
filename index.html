@@ -52,6 +52,36 @@
     </div>
   </dialog>
 
+  <dialog id="moderation-dialog" closedby="any" aria-labelledby="mod-dialog-title">
+    <div class="dialog-header">
+      <h1 id="mod-dialog-title">Account Action</h1>
+      <button
+        type="button"
+        id="mod-close-btn"
+        class="btn-close"
+        aria-label="Close account action dialog"
+      >
+        &times;
+      </button>
+    </div>
+    <div class="mod-body">
+      <p id="mod-user-summary" class="mod-summary"></p>
+      <p id="mod-current-status" class="mod-status"></p>
+      <p id="mod-error" class="mod-error" hidden></p>
+      <div class="mod-actions">
+        <button type="button" id="mod-suspend-btn" class="btn-suspend">
+          Suspend (14 Days)
+        </button>
+        <button type="button" id="mod-ban-btn" class="btn-ban">
+          Ban Permanently
+        </button>
+        <button type="button" id="mod-activate-btn" class="btn-activate" hidden>
+          Restore Active
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="./app.js" defer></script>
 </body>
 </html>

@@ -8,6 +8,12 @@
   --muted: #8f9bb3;
   --accent: #f65089;
   --accent-hover: #ff679a;
+  --warn: #d97706;
+  --warn-hover: #f59e0b;
+  --danger: #dc2626;
+  --danger-hover: #ef4444;
+  --ok: #059669;
+  --ok-hover: #10b981;
 }
 
 *,
@@ -25,7 +31,7 @@ body {
 }
 
 .page {
-  max-width: 1100px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 24px 16px;
 }
@@ -120,7 +126,13 @@ tbody tr:hover th {
 .user-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+}
+
+.user-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .user-name {
@@ -133,24 +145,96 @@ tbody tr:hover th {
   color: var(--muted);
 }
 
-.btn-view {
+.status-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.status-badge.suspended {
+  background: rgba(217, 119, 6, 0.2);
+  color: #fbbf24;
+}
+
+.status-badge.banned {
+  background: rgba(220, 38, 38, 0.22);
+  color: #f87171;
+}
+
+.action-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-view,
+.btn-manage,
+.btn-suspend,
+.btn-ban,
+.btn-activate {
   appearance: none;
   border: 0;
   border-radius: 8px;
-  background: var(--accent);
   color: #ffffff;
   font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
-  padding: 7px 14px;
+  padding: 7px 13px;
   cursor: pointer;
+}
+
+.btn-view {
+  background: var(--accent);
 }
 
 .btn-view:hover {
   background: var(--accent-hover);
 }
 
+.btn-manage {
+  background: #273045;
+  color: var(--text);
+}
+
+.btn-manage:hover {
+  background: #33405c;
+}
+
+.btn-suspend {
+  background: var(--warn);
+}
+
+.btn-suspend:hover {
+  background: var(--warn-hover);
+}
+
+.btn-ban {
+  background: var(--danger);
+}
+
+.btn-ban:hover {
+  background: var(--danger-hover);
+}
+
+.btn-activate {
+  background: var(--ok);
+}
+
+.btn-activate:hover {
+  background: var(--ok-hover);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn-view:focus-visible,
+.btn-manage:focus-visible,
+.btn-suspend:focus-visible,
+.btn-ban:focus-visible,
+.btn-activate:focus-visible,
 .btn-close:focus-visible,
 .table-wrapper:focus-visible {
   outline: 2px solid var(--accent);
@@ -238,7 +322,38 @@ dialog::backdrop {
   border-top: 1px solid var(--border);
 }
 
-@container (width < 600px) {
+.mod-body {
+  padding: 18px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mod-summary {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mod-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.mod-error {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #f87171;
+}
+
+.mod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@container (width < 640px) {
   table,
   thead,
   tbody,
