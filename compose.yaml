@@ -1,0 +1,9 @@
+services:
+  socialranar-admin:
+    build: .
+    container_name: socialranar-admin
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4100:4100"
+    environment:
+      - PORT=4100
